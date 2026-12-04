@@ -1,5 +1,12 @@
 # NOVA AI v80.2 — Comunicación inteligente + diccionario
 
+## ▶ Abrir NOVA
+
+**https://proyect12-afk.github.io/NOVA/**
+
+Abre ese enlace directamente en el navegador. No hace falta descargar ni abrir
+`index.html` desde GitHub: la vista del repositorio muestra el código, no la app.
+
 Asistente personal en **un solo archivo HTML**. Cerebro local + detección de la situación del usuario + búsqueda unificada en Google/Wikipedia y GitHub cuando hace falta.
 
 ## Qué incluye
