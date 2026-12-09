@@ -1,54 +1,47 @@
-# NOVA AI v80.2 — Comunicación inteligente + diccionario
+﻿# Saiddix
 
-## ▶ Abrir NOVA
+Saiddix es una asistente de chat en español. El frontend es una sola página web (index.html) y el cerebro es un backend en Python (FastAPI) **100% propio** (sin APIs externas ni claves). Está lista para desplegar en Render (sin instalar nada en local).
 
-**https://proyect12-afk.github.io/NOVA/**
+## Arquitectura
 
-Abre ese enlace directamente en el navegador. No hace falta descargar ni abrir
-`index.html` desde GitHub: la vista del repositorio muestra el código, no la app.
+`
+navegador → index.html + config.js → POST /api/chat (SSE) → backend/main.py (FastAPI, puerta) → backend/colmena.py ("La Colmena", cerebro propio Python) → Wikipedia pública (consulta en tiempo real, sin API key)
+                                                                  ↘ si la nube falla/despierta → modo repuesto local (cerebro en el navegador)
+`
 
-Asistente personal en **un solo archivo HTML**. Cerebro local + detección de la situación del usuario + búsqueda unificada en Google/Wikipedia y GitHub cuando hace falta.
+| Pieza | Qué hace |
+| --- | --- |
+| index.html | UI completa de Saiddix. Acceso libre (sin login/clave). Muestra estado + animación de procesamiento. Usa /api/chat (formato OpenAI/SSE) y pinta la respuesta en vivo. Si la nube falla o está despertando, activa **modo repuesto local** automáticamente y muestra un aviso discreto; al volver la nube, el siguiente mensaje usa la mente principal. |
+| config.js | Define window.API_BASE_URL (URL pública del backend en Render, sin barra final). |
+| ackend/main.py | Puerta FastAPI: CORS, validación Pydantic, /health, /api/models, /api/chat (SSE con X-Accel-Buffering: no). Importa la mente desde ackend/colmena.py. |
+| ackend/colmena.py | **"La Colmena"** (cerebro propio): analiza intención e historial, consulta Wikipedia pública en tiempo real (sin clave), y redacta respuestas estructuradas con rigor universitario. Mantiene la base temática original de NOVA. |
+| ender.yaml | Blueprint de Render: instala ackend/requirements.txt y arranca uvicorn backend.main:app --host 0.0.0.0 --port . |
 
-## Qué incluye
+## Cumplimiento / auditoría
 
-- **Comunicación inteligente**: antes de responder, NOVA detecta la situación del mensaje (empatía, ansiedad, duelo, crisis, celebración, tono formal, escuela, trabajo, técnica, ayuda urgente, etc.) y ajusta el tono. No cambia los hechos ni inventa datos.
-- **Detección visible**: pregunta «¿Qué detectas en mi mensaje?» o escribe «detecta esto: …» para ver la situación, el tono y la intención que usa el cerebro.
-- **Voz sin internet**: botón 🔊 en la cabecera y «🔊 Escuchar» en cada respuesta. Usa la voz del navegador; no necesita claves ni conexión.
-- **Cerebro local**: base escolar, aprendizaje con `aprende: pregunta => respuesta`, notas y memoria en el navegador.
-- **Internet por necesidad**: si NOVA no sabe, la respuesta es dudosa o pides algo reciente, busca el tema en DuckDuckGo/Wikipedia y muestra fuentes con enlace a Google.
-- **GitHub integrado**: busca repositorios públicos con lenguaje, estrellas y licencia. Consultas: `busca en github ...`, `repositorios de ...`, o pide código/proyectos y NOVA decide buscar también en GitHub.
-- **Token opcional**: se guarda en `localStorage` (`nova_key_github`) para subir el límite de la API de GitHub. Sin token funciona igual, con menos peticiones.
-- **Privacidad**: solo se envía el tema corto; nunca la conversación completa ni datos personales. Con `curiosidad off` o los interruptores se desactiva la búsqueda. Sin conexión responde con cerebro local.
-- **Modos**: NOVA Work, Crear/Estudio y Studio siguen funcionando y ocultan los extras del inicio.
-- **Archivos reales**: Word, Excel, PowerPoint, TXT/CSV/JSON/Markdown, código, páginas web y ZIP.
+- **Acceso 100% libre:** sin modal bloqueante, sin pedir token/API key ni registro para probar el chat.
+- **Sin dependencias de APIs externas:** no usa Groq ni GROQ_API_KEY. ackend/requirements.txt solo incluye librerías ligeras (astapi, uvicorn[standard], pydantic, httpx).
+- **Motor de repuesto (fallback):** si /api/chat falla o Render está despertando, Saiddix responde con el cerebro local y muestra "Modo repuesto activo." (discreto). Hace un GET /health en segundo plano para despertar Render y reconecta automáticamente en el siguiente mensaje.
+- **Mente universitaria:** ackend/colmena.py cubre matemáticas, ciencias, salud, historia/sociales, lengua, arte/deporte, tecnología, programación, ofimática y estudio; exige rigor (definir, causas, separar hechos/opiniones, no inventar fuentes), paso a paso y Markdown.
 
-## Uso
+## Despliegue gratis en Render (3 pasos)
 
-Abre `index.html` en un navegador. No requiere servidor, build ni dependencias externas obligatorias.
+1. **Sube el repo a GitHub** (con ender.yaml en la raíz). En [dashboard.render.com](https://dashboard.render.com): **New > Blueprint** > conecta el repo > **Apply**. (Render instala dependencias y arranca el backend gratis).
+2. **Verifica el backend**: abre https://<tu-servicio>.onrender.com/health y confirma "engine": "saiddix-colmena" y "external_api_keys_required": false.
+3. **Conecta el frontend**: en config.js pon window.API_BASE_URL = "https://<tu-servicio>.onrender.com"; (sin barra final). Publica index.html y config.js juntos en hosting estático (Render Static Site / GitHub Pages / Netlify).
 
-Ejemplos para probar:
+> Nota plan gratis: Render duerme el servicio tras ~15 min sin uso; la primera respuesta puede tardar ~30-60 s. Saiddix hace GET /health al abrir y, si aún no responde, usa el **modo repuesto local** hasta que la nube despierte.
 
-- `¿Qué es una célula?` → respuesta local, 0 búsquedas.
-- `Me siento muy triste y solo` → respuesta empática, sin inventar datos.
-- `¿Qué detectas en mi mensaje?` → muestra situación, tono e intención detectados.
-- `Hazme un Excel de presupuesto mensual` → archivo descargable real.
-- `Dame noticias de hoy sobre inteligencia artificial` → búsqueda web con fuentes.
-- `busca en github repositorios sobre react` → resultados de la API de GitHub.
+## Variables de entorno (backend)
 
-## Publicación en GitHub Pages
+- ALLOWED_ORIGINS (opcional; en producción pon el dominio del frontend)
+- MAX_TOKENS, MAX_HISTORY_MESSAGES, WIKI_TIMEOUT, SYSTEM_PROMPT (opcionales)
 
-1. Sube este contenido a un repositorio (rama `main`).
-2. En el repositorio: **Settings → Pages → Source: Deploy from a branch → main / root → Save**.
-3. La URL será `https://<usuario>.github.io/<repositorio>/`.
+## Pruebas locales (opcionales)
 
-El archivo `index.html` es la raíz del sitio. La copia con nombre versionado
-`NOVA_AI_v80_2_COMUNICACION_INTELIGENTE.html` queda disponible por si quieres
-abrir o comparar exactamente esta versión. La versión anterior se conserva en
-`NOVA_AI_v78_0_UNIFICADO_GITHUB.html` y en el historial de Git.
+`ash
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --reload --port 8000
+`
 
-## Notas
-
-- GitHub no permite `fetch` directo a `google.com/search` desde un HTML por CSP; por eso se usa DuckDuckGo/Wikipedia y se ofrece enlace a Google.
-- Las claves de proveedores de IA se guardan en el navegador, no en el repositorio.
-- La preferencia de comunicación y la voz se guardan en `localStorage`; pueden perderse si el navegador limpia el almacenamiento de archivos locales.
-- NOVA puede equivocarse: verifica la información importante.
+Luego sirve index.html+config.js con un servidor estático y apunta API_BASE_URL a http://localhost:8000.

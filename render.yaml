@@ -1,0 +1,15 @@
+﻿# Blueprint de Render para el cerebro de Saiddix (Render > New > Blueprint > este repositorio).
+# Cerebro propio en Python: NO requiere claves externas.
+services:
+  - type: web
+    name: saiddix-backend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ALLOWED_ORIGINS
+        value: "*"           # cámbialo por el dominio del frontend cuando lo tengas
